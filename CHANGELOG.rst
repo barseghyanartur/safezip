@@ -85,7 +85,15 @@ are used for versioning (schema follows below):
   create ``path/to`` themselves.
 
 - **Bugfix:** Fixed a false positive in extra-field quoting detection for
-  directories.
+  directories (#136, #139). An empty member whose LFH extra field ends
+  exactly at the next local file header, such as a directory with a
+  timestamp extra field, no longer raises ``MalformedArchiveError``. A
+  non-empty member in the same position still does, because its data would
+  be read from the next member's header.
+
+- **Tests:** Unit tests for `check_extra_field_quoting` boundaries, and
+  regression fixtures for a directory with an extra field and for a member
+  whose data starts on the next local file header.
 
 0.2
 ---

@@ -22,6 +22,7 @@ __all__ = (
     "zip64_inconsistency_archive",
     "legitimate_archive",
     "directory_with_extra_archive",
+    "extra_field_data_at_next_header_archive",
     "symlink_archive",
     "fifield_bomb_archive",
     "nested_dotdot_stem_archive",
@@ -336,6 +337,94 @@ def directory_with_extra_archive(tmp_path):
 
     p = tmp_path / "directory_with_extra.zip"
     p.write_bytes(buf.getvalue())
+    return p
+
+
+@pytest.fixture()
+def extra_field_data_at_next_header_archive(tmp_path):
+    """A ZIP whose first member's data starts on the next local file header.
+
+    ``a.txt`` has a 4-byte LFH extra field and a declared size of 1. The
+    byte right after its extra field is the first byte of ``b.txt``'s local
+    file header, so ``a.txt``'s data is taken from ``b.txt``'s header. The
+    data ranges of the two members do not overlap, so only the extra-field
+    quoting check catches this layout.
+    """
+    b_name, b_data = b"b.txt", b"hello"
+    b_crc = zlib.crc32(b_data)
+    b_lfh = (
+        struct.pack(
+            "<IHHHHHIIIHH",
+            0x04034B50,
+            20,
+            0,
+            0,
+            0,
+            0,
+            b_crc,
+            len(b_data),
+            len(b_data),
+            len(b_name),
+            0,
+        )
+        + b_name
+    )
+
+    a_name, a_extra = b"a.txt", struct.pack("<HH", 0xCAFE, 0)
+    a_data = b_lfh[:1]
+    a_crc = zlib.crc32(a_data)
+    a_lfh = (
+        struct.pack(
+            "<IHHHHHIIIHH",
+            0x04034B50,
+            20,
+            0,
+            0,
+            0,
+            0,
+            a_crc,
+            len(a_data),
+            len(a_data),
+            len(a_name),
+            len(a_extra),
+        )
+        + a_name
+        + a_extra
+    )
+
+    def _cdh(name, crc, size, offset):
+        return (
+            struct.pack(
+                "<IHHHHHHIIIHHHHHII",
+                0x02014B50,
+                20,
+                20,
+                0,
+                0,
+                0,
+                0,
+                crc,
+                size,
+                size,
+                len(name),
+                0,
+                0,
+                0,
+                0,
+                0,
+                offset,
+            )
+            + name
+        )
+
+    body = a_lfh + b_lfh + b_data
+    cd = _cdh(a_name, a_crc, len(a_data), 0) + _cdh(
+        b_name, b_crc, len(b_data), len(a_lfh)
+    )
+    eocd = struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, 2, 2, len(cd), len(body), 0)
+
+    p = tmp_path / "extra_field_data_at_next_header.zip"
+    p.write_bytes(body + cd + eocd)
     return p
 
 

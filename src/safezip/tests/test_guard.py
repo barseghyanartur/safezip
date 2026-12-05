@@ -13,7 +13,13 @@ from safezip import (
     MalformedArchiveError,
     SafeZipFile,
 )
-from safezip._guard import ScanResult, ZipInspector, precheck_entry_count
+from safezip._guard import (
+    FileEntry,
+    ScanResult,
+    ZipInspector,
+    check_extra_field_quoting,
+    precheck_entry_count,
+)
 
 __author__ = "Artur Barseghyan <artur.barseghyan@gmail.com>"
 __copyright__ = "2026 Artur Barseghyan"
@@ -164,6 +170,70 @@ class TestOverlappingEntryDetection:
     def test_overlap_check_does_not_decompress(self, fifield_bomb_archive, tmp_path):
         with pytest.raises(MalformedArchiveError, match="overlapping"):
             SafeZipFile(fifield_bomb_archive, max_per_member_ratio=100_000.0)
+
+
+def _entry(
+    name: str,
+    header_offset: int,
+    data_start: int,
+    compressed_size: int,
+    extra_len: int,
+) -> FileEntry:
+    """Build a FileEntry with resolved LFH extra length and data interval."""
+    return FileEntry(
+        filename=name,
+        header_offset=header_offset,
+        compressed_size=compressed_size,
+        uncompressed_size=compressed_size,
+        compress_type=0,
+        lfh_extra_len=extra_len,
+        data_start=data_start,
+        data_end=data_start + compressed_size,
+    )
+
+
+class TestExtraFieldQuoting:
+    """Guard flags LFH extra fields or data that run into the next header."""
+
+    def test_empty_entry_ending_at_next_header_not_flagged(self):
+        # Directory or empty file with an extra field: its data range is
+        # empty and ends exactly where the next local header begins (#136).
+        a = _entry("a/", 0, 41, 0, 9)
+        b = _entry("a/b.txt", 41, 78, 7, 0)
+        assert check_extra_field_quoting([a, b]) == []
+
+    def test_data_starting_at_next_header_flagged(self):
+        a = _entry("a.txt", 0, 39, 1, 4)
+        b = _entry("b.txt", 39, 74, 5, 0)
+        assert check_extra_field_quoting([a, b]) == [a]
+
+    def test_extra_field_enclosing_next_header_flagged(self):
+        a = _entry("a.txt", 0, 80, 0, 45)
+        b = _entry("b.txt", 35, 70, 5, 0)
+        assert check_extra_field_quoting([a, b]) == [a]
+
+    def test_entries_out_of_order_sorted_by_header_offset(self):
+        a = _entry("a.txt", 0, 39, 1, 4)
+        b = _entry("b.txt", 39, 74, 5, 0)
+        assert check_extra_field_quoting([b, a]) == [a]
+
+    def test_sequential_entries_not_flagged(self):
+        a = _entry("a.txt", 0, 39, 5, 4)
+        b = _entry("b.txt", 44, 79, 5, 0)
+        assert check_extra_field_quoting([a, b]) == []
+
+    def test_empty_entry_list(self):
+        assert check_extra_field_quoting([]) == []
+
+    def test_data_at_next_header_archive_raises(
+        self, extra_field_data_at_next_header_archive
+    ):
+        with pytest.raises(MalformedArchiveError, match="Extra-field quoting"):
+            SafeZipFile(extra_field_data_at_next_header_archive)
+
+    def test_directory_with_extra_archive_passes(self, directory_with_extra_archive):
+        with SafeZipFile(directory_with_extra_archive) as zf:
+            assert zf.namelist() == ["a/", "a/b.txt"]
 
 
 def _lfh(filename: bytes, data: bytes, compress_type: int = 0) -> bytes:
