@@ -84,6 +84,9 @@ are used for versioning (schema follows below):
   documentation-test output that had been committed by accident. tox and CI
   create ``path/to`` themselves.
 
+- **Bugfix:** Fixed a false positive in extra-field quoting detection for
+  directories.
+
 0.2
 ---
 2026-10-16
