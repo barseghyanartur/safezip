@@ -275,6 +275,14 @@ def check_overlapping_files(
 
 
 def check_extra_field_quoting(entries: List[FileEntry]) -> List[FileEntry]:
+    """Return members whose LFH extra field reaches the next local header.
+
+    A member with an extra field is flagged when its data would start past
+    the next local file header, or exactly on it while the member is not
+    empty: a non-empty member would then read the next header as its own
+    data. An empty member (e.g. a directory with a timestamp extra field) may
+    legitimately end exactly at the next header (#136).
+    """
     if not entries:
         return []
 
@@ -286,10 +294,7 @@ def check_extra_field_quoting(entries: List[FileEntry]) -> List[FileEntry]:
         eff_extra = e.lfh_extra_len if e.lfh_extra_len >= 0 else e.cdh_extra_len
         if eff_extra <= 0:
             continue
-        # Flag an extra field that runs past the next local header. One that
-        # ends exactly there is normal for an empty member (e.g. a directory
-        # with a timestamp extra, #136), but a non-empty member would read
-        # the next header as its own data.
+        # Ending exactly at the next header is only allowed when empty (#136).
         if e.data_start > next_e.header_offset or (
             e.data_start == next_e.header_offset and e.compressed_size > 0
         ):
