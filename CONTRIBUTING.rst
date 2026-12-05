@@ -163,8 +163,10 @@ When adding a new feature
 GitHub Actions
 --------------
 
-Tests run on Python 3.10–3.14 (all non-EOL versions).  See the
-`versions manifest`_ for the full list of available Python versions.
+Tests run on Python 3.10–3.15 (all non-EOL versions). Python 3.16
+pre-releases run in the separate ``test_unstable`` workflow, which is
+allowed to fail.  See the `versions manifest`_ for the full list of
+available Python versions.
 
 Questions
 ---------
