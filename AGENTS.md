@@ -308,7 +308,7 @@ When asked to add a feature or fix a bug, follow these steps in order:
 ### All tests must run inside Docker
 
 ```sh
-make test                   # full matrix (Python 3.10–3.14)
+make test                   # full matrix (Python 3.10–3.15)
 make test-env ENV=py312     # single version
 make shell                  # interactive shell
 ```

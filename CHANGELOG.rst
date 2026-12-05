@@ -95,6 +95,11 @@ are used for versioning (schema follows below):
   regression fixtures for a directory with an extra field and for a member
   whose data starts on the next local file header.
 
+- **CI:** Python 3.15 is tested in the main matrix (GitHub Actions, tox and
+  the Docker image). The ``test_unstable`` workflow now runs the latest
+  Python 3.16 pre-release instead of a pinned 3.15 alpha, which could no
+  longer install current pip.
+
 0.2
 ---
 2026-10-16
