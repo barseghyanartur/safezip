@@ -275,6 +275,14 @@ def check_overlapping_files(
 
 
 def check_extra_field_quoting(entries: List[FileEntry]) -> List[FileEntry]:
+    """Return members whose LFH extra field reaches the next local header.
+
+    A member with an extra field is flagged when its data would start past
+    the next local file header, or exactly on it while the member is not
+    empty: a non-empty member would then read the next header as its own
+    data. An empty member (e.g. a directory with a timestamp extra field) may
+    legitimately end exactly at the next header (#136).
+    """
     if not entries:
         return []
 
@@ -284,7 +292,12 @@ def check_extra_field_quoting(entries: List[FileEntry]) -> List[FileEntry]:
     for i, e in enumerate(sorted_e[:-1]):
         next_e = sorted_e[i + 1]
         eff_extra = e.lfh_extra_len if e.lfh_extra_len >= 0 else e.cdh_extra_len
-        if eff_extra > 0 and e.data_start >= next_e.header_offset:
+        if eff_extra <= 0:
+            continue
+        # Ending exactly at the next header is only allowed when empty (#136).
+        if e.data_start > next_e.header_offset or (
+            e.data_start == next_e.header_offset and e.compressed_size > 0
+        ):
             suspicious.append(e)
 
     return suspicious
@@ -360,7 +373,8 @@ def detect_zip_bomb(path: str, cfg: Optional[Config] = None) -> DetectionResult:
             Issue(
                 "extra_field_quoting",
                 f"Extra-field quoting detected in {len(extra_q)} file(s): {names}. "
-                "LFH extra fields enclose subsequent local file headers.",
+                "LFH extra fields reach subsequent local file headers, so those "
+                "headers would be read as another member's extra field or data.",
             )
         )
         result.is_bomb = True

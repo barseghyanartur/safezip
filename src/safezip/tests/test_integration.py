@@ -196,6 +196,25 @@ class TestFifieldBomb:
         with SafeZipFile(bio) as zf:
             assert len(zf.namelist()) > 0
 
+    def test_extra_field_data_at_next_header_blocked(
+        self, extra_field_data_at_next_header_archive, tmp_path
+    ):
+        """A member whose data starts on the next header is rejected safely."""
+        events = []
+        dest = tmp_path / "out"
+        dest.mkdir()
+        with (
+            pytest.raises(MalformedArchiveError),
+            SafeZipFile(
+                extra_field_data_at_next_header_archive,
+                on_security_event=events.append,
+            ) as zf,
+        ):
+            zf.extractall(dest)
+        remaining = [f for f in dest.rglob("*") if not f.is_dir()]
+        assert not remaining
+        assert any(e.event_type == "malformed_archive" for e in events)
+
     def test_fifield_bomb_bytesio_event_fires(self, fifield_bomb_archive):
         """on_security_event fires for in-memory Fifield bomb."""
         events = []
@@ -290,6 +309,11 @@ class TestLegitimateExtraction:
         dest.mkdir()
         safe_extract(legitimate_archive, dest)
         assert (dest / "hello.txt").exists()
+
+    def test_directory_with_extra_field(self, directory_with_extra_archive, tmp_path):
+        dest = tmp_path / "out"
+        safe_extract(directory_with_extra_archive, dest)
+        assert (dest / "a" / "b.txt").read_bytes() == b"Nothing"
 
     def test_context_manager_closes_properly(self, legitimate_archive, tmp_path):
         dest = tmp_path / "out"
