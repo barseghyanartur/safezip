@@ -373,7 +373,8 @@ def detect_zip_bomb(path: str, cfg: Optional[Config] = None) -> DetectionResult:
             Issue(
                 "extra_field_quoting",
                 f"Extra-field quoting detected in {len(extra_q)} file(s): {names}. "
-                "LFH extra fields enclose subsequent local file headers.",
+                "LFH extra fields reach subsequent local file headers, so those "
+                "headers would be read as another member's extra field or data.",
             )
         )
         result.is_bomb = True
