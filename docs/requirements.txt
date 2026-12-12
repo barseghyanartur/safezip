@@ -28,7 +28,7 @@ detect-secrets==1.5.0
     # via safezip (pyproject.toml)
 doc8==2.0.0
     # via safezip (pyproject.toml)
-docutils==0.21.2
+docutils==0.23.1
     # via
     #   doc8
     #   readme-renderer
@@ -62,7 +62,7 @@ jaraco-context==6.1.2
     # via keyring
 jaraco-functools==4.6.0
     # via keyring
-jedi==0.20.1
+jedi==0.20.2
     # via ipython
 jinja2==3.1.6
     # via sphinx
@@ -97,7 +97,7 @@ packaging==26.4
     #   sphinx
     #   twine
     #   wheel
-parso==0.8.7
+parso==0.8.8
     # via jedi
 pathspec==1.1.1
     # via mypy
