@@ -28,7 +28,7 @@ detect-secrets==1.5.0
     # via safezip (pyproject.toml)
 doc8==2.0.0
     # via safezip (pyproject.toml)
-docutils==0.21.2
+docutils==0.23.1
     # via
     #   doc8
     #   readme-renderer
@@ -44,7 +44,7 @@ h11==0.16.0
     # via uvicorn
 id==1.6.1
     # via twine
-idna==3.21
+idna==3.22
     # via
     #   anyio
     #   requests
@@ -62,7 +62,7 @@ jaraco-context==6.1.2
     # via keyring
 jaraco-functools==4.6.0
     # via keyring
-jedi==0.20.1
+jedi==0.20.2
     # via ipython
 jinja2==3.1.6
     # via sphinx
@@ -97,7 +97,7 @@ packaging==26.4
     #   sphinx
     #   twine
     #   wheel
-parso==0.8.7
+parso==0.8.8
     # via jedi
 pathspec==1.1.1
     # via mypy
@@ -135,7 +135,7 @@ pytest-codeblock==0.5.11
     # via safezip (pyproject.toml)
 pytest-cov==7.1.0
     # via safezip (pyproject.toml)
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via detect-secrets
 readme-renderer==46.0
     # via twine
@@ -155,7 +155,7 @@ rich==15.0.0
     # via twine
 roman-numerals==4.1.0
     # via sphinx
-ruff==0.17.6
+ruff==0.17.7
     # via safezip (pyproject.toml)
 snowballstemmer==3.2.1
     # via sphinx
@@ -213,12 +213,12 @@ typing-extensions==4.16.0
     #   anyio
     #   mypy
     #   starlette
-urllib3==2.8.0
+urllib3==2.8.1
     # via
     #   id
     #   requests
     #   twine
-uv==0.13.13
+uv==0.13.16
     # via safezip (pyproject.toml)
 uvicorn==0.55.0
     # via sphinx-autobuild
